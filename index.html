@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Treino Escriturário - Perguntas e Respostas</title>
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --card: #ffffff;
+      --text: #1d2433;
+      --accent: #2f66ff;
+      --ok: #1a9b5f;
+      --bad: #c72d2d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+    .app {
+      width: 100%;
+      max-width: 760px;
+      background: var(--card);
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.08);
+      padding: 22px;
+    }
+    h1 { margin-top: 0; font-size: 1.5rem; }
+    .muted { color: #59627a; }
+    .pill {
+      display: inline-block;
+      background: #e9efff;
+      color: #2347b8;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: .85rem;
+      margin-bottom: 10px;
+    }
+    .question { font-size: 1.1rem; margin: 12px 0 14px; }
+    .options { display: grid; gap: 10px; }
+    button.option {
+      text-align: left;
+      padding: 10px 12px;
+      border: 1px solid #d7def0;
+      background: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: .96rem;
+    }
+    button.option:hover { border-color: var(--accent); }
+    button.correct { border-color: var(--ok); background: #ecfff5; }
+    button.wrong { border-color: var(--bad); background: #fff1f1; }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn.secondary {
+      background: #e7ebf7;
+      color: #25304b;
+    }
+    .feedback {
+      margin-top: 14px;
+      min-height: 24px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>Treino de Escriturário</h1>
+    <p class="muted">App simples para praticar perguntas e respostas de concurso.</p>
+
+    <span id="topic" class="pill"></span>
+    <p id="counter" class="muted"></p>
+    <div id="question" class="question"></div>
+    <div id="options" class="options"></div>
+
+    <p id="feedback" class="feedback"></p>
+    <p id="score" class="muted"></p>
+
+    <div class="actions">
+      <button id="nextBtn" class="btn" disabled>Próxima</button>
+      <button id="restartBtn" class="btn secondary">Reiniciar</button>
+    </div>
+  </main>
+
+  <script>
+    const questions = [
+      {
+        topic: "Português",
+        question: "Qual frase está com pontuação correta?",
+        options: [
+          "João, comprou pão leite e manteiga.",
+          "João comprou pão, leite e manteiga.",
+          "João comprou, pão leite e manteiga.",
+          "João comprou pão leite, e manteiga."
+        ],
+        answer: 1,
+        explanation: "Em enumerações, usa-se vírgula para separar os itens listados."
+      },
+      {
+        topic: "Matemática",
+        question: "Se um produto custa R$ 200 e recebe desconto de 15%, qual o valor final?",
+        options: ["R$ 170", "R$ 175", "R$ 180", "R$ 185"],
+        answer: 0,
+        explanation: "15% de 200 = 30. Então: 200 - 30 = 170."
+      },
+      {
+        topic: "Atendimento",
+        question: "No atendimento ao público, qual atitude é mais adequada?",
+        options: [
+          "Responder com pressa para terminar rápido.",
+          "Ignorar reclamações para evitar conflitos.",
+          "Ouvir com atenção e responder com clareza.",
+          "Usar linguagem técnica complexa."
+        ],
+        answer: 2,
+        explanation: "Escuta ativa e clareza melhoram a qualidade do atendimento."
+      },
+      {
+        topic: "Informática",
+        question: "Qual atalho geralmente copia um texto no Windows?",
+        options: ["Ctrl + V", "Ctrl + C", "Ctrl + X", "Ctrl + Z"],
+        answer: 1,
+        explanation: "Ctrl + C é o atalho de copiar na maioria dos programas."
+      }
+    ];
+
+    let current = 0;
+    let score = 0;
+    let answered = false;
+
+    const topicEl = document.getElementById('topic');
+    const counterEl = document.getElementById('counter');
+    const questionEl = document.getElementById('question');
+    const optionsEl = document.getElementById('options');
+    const feedbackEl = document.getElementById('feedback');
+    const scoreEl = document.getElementById('score');
+    const nextBtn = document.getElementById('nextBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    function renderQuestion() {
+      const q = questions[current];
+      answered = false;
+      nextBtn.disabled = true;
+      feedbackEl.textContent = '';
+
+      topicEl.textContent = q.topic;
+      counterEl.textContent = `Pergunta ${current + 1} de ${questions.length}`;
+      questionEl.textContent = q.question;
+      scoreEl.textContent = `Pontuação: ${score}`;
+
+      optionsEl.innerHTML = '';
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.textContent = opt;
+        btn.addEventListener('click', () => chooseAnswer(idx, btn));
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    function chooseAnswer(idx, clickedBtn) {
+      if (answered) return;
+      answered = true;
+
+      const q = questions[current];
+      const buttons = [...document.querySelectorAll('.option')];
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i === q.answer) b.classList.add('correct');
+      });
+
+      if (idx === q.answer) {
+        score++;
+        clickedBtn.classList.add('correct');
+        feedbackEl.textContent = `✅ Acertou! ${q.explanation}`;
+      } else {
+        clickedBtn.classList.add('wrong');
+        feedbackEl.textContent = `❌ Errou. ${q.explanation}`;
+      }
+
+      scoreEl.textContent = `Pontuação: ${score}`;
+      nextBtn.disabled = false;
+    }
+
+    nextBtn.addEventListener('click', () => {
+      current++;
+      if (current < questions.length) {
+        renderQuestion();
+      } else {
+        questionEl.textContent = 'Fim do treino!';
+        optionsEl.innerHTML = '';
+        topicEl.textContent = 'Resultado';
+        counterEl.textContent = `Você acertou ${score} de ${questions.length}.`;
+        feedbackEl.textContent = 'Clique em Reiniciar para tentar novamente.';
+        nextBtn.disabled = true;
+      }
+    });
+
+    restartBtn.addEventListener('click', () => {
+      current = 0;
+      score = 0;
+      renderQuestion();
+    });
+
+    renderQuestion();
+  </script>
+</body>
+</html>
